@@ -1,0 +1,104 @@
+IceCMS — Dependency Upgrade Plan (按风险分组)
+分支：upgrade/java-21
+生成时间：2025-11-08
+
+说明：下表基于项目 POM（根、IceCMS-ment、IceCMS-main）中声明的依赖与版本。风险分级基于：
+- 与 JDK21 / Jakarta 的兼容性风险
+- 该库是否为重大已弃用技术（例如与 Spring Boot 3 不兼容的库）
+- 版本年龄与已知安全问题 (历史漏洞)
+
+高风险（尽快评估并计划升级/替换）
+- spring-boot-starter-parent: 2.3.5.RELEASE
+  - 当前：2.3.5.RELEASE (父POM)
+  - 建议：规划迁移到 Spring Boot 3.5.x / 3.4.x（或至少 2.7.x 作为过渡），因为 Spring Boot 2.3 已非常旧且后续 Spring Boot 3 引入 Jakarta 包名变动（重大兼容性）
+  - 理由：Spring生态与很多库（Springfox 等）在 Spring Boot 3/Java 17+ 环境中行为不同，需逐步升级并修改代码（jakarta.*）
+
+- io.springfox:springfox-swagger2 & springfox-swagger-ui (2.9.2)
+  - 当前：2.9.2
+  - 建议：替换为 springdoc-openapi（springdoc-openapi-ui）或者升级/替换为与 Spring Boot 3 兼容的文档工具（springfox 在 Spring Boot 3 上兼容性极差）
+  - 理由：Springfox 2.x 不兼容 Spring Boot 3；继续使用会在未来升级 Spring Boot 时阻塞。
+
+- io.jsonwebtoken:jjwt (0.9.1)
+  - 当前：0.9.1
+  - 建议：尽快升级到 jjwt 0.11.x，并审查密钥/签名算法使用；或考虑更现代替代（Nimbus JOSE + JWT）
+  - 理由：0.9.1 较旧，曾经有安全问题与维护问题；新版本 API 有变更，需适配。
+
+- org.apache.velocity:velocity (1.7)
+  - 当前：1.7
+  - 建议：替换为 Apache Velocity Engine 2.x（velocity-engine-core）或使用 Thymeleaf 等更现代模板引擎
+  - 理由：1.x 系列已很旧，安全/性能/维护风险高。
+
+- org.apache.maven.plugins:maven-surefire-plugin (2.19.1)
+  - 当前：2.19.1
+  - 建议：升级到 surefire 3.0.0-M7 或 3.0.0（稳定后）并测试；同时考虑升级 failsafe 如有集成测试
+  - 理由：2.19.1 与新 JDK 及新版 Maven 插件兼容性差，可能导致测试执行问题。
+
+中等风险（建议近期升级并在 CI 测试）
+- com.baomidou:mybatis-plus-boot-starter (3.4.2)
+  - 当前：3.4.2
+  - 建议：升级到 3.5.x 或最新兼容版本（查看 mybatis-plus 官方兼容矩阵）
+  - 理由：较新版本通常修复 bug 并兼容最新 Spring / Java。
+
+- com.baomidou:mybatis-plus-generator (3.3.2)
+  - 当前：3.3.2
+  - 建议：升级到和 runtime 兼容的最新生成器版本
+
+- com.alibaba:fastjson (2.0.51)
+  - 当前：2.0.51
+  - 建议：确认是否使用 fastjson2（此版本看似 2.x），并运行依赖漏洞扫描；如无必要考虑切换到 Jackson
+  - 理由：fastjson 历史上存在安全漏洞，使用时需保证为 2.x 且为维护版本，或用 jackson 替代以降低风险。
+
+- org.apache.httpcomponents:httpclient (4.5.12)
+  - 当前：4.5.12
+  - 建议：升级到 4.5.13 或 5.x（视兼容性而定）并在 CI 中验证
+
+- com.squareup.okhttp3:okhttp (3.14.2)
+  - 当前：3.14.2
+  - 建议：升级到 okhttp 4.x（需要 Kotlin 运行时），或至少 3.14.9+；评估兼容性
+
+- cn.hutool:hutool-all (5.8.25)
+  - 当前：5.8.25
+  - 建议：升级到 5.8.x 的最新补丁或 5.9.x（如兼容）
+
+- de.mkammerer:argon2-jvm (2.11)
+  - 当前：2.11
+  - 建议：检查最新 2.x 补丁并升级（若有）
+
+- com.tencentcloudapi:tencentcloud-sdk-java (3.1.1041)
+  - 当前：3.1.1041
+  - 建议：查阅腾讯云 SDK 发布记录并升级到最新版次（中风险，取决服务端接口）
+
+- com.qiniu:qiniu-java-sdk ([7.15.0, 7.15.99])
+  - 当前：使用版本范围，注意镜像/仓库解析到的具体版本；建议锁定具体较新版本（例如 7.15.0+ 最新补丁）
+
+- com.konghq:unirest-java (3.11.11)
+  - 建议：升级到最新补丁并在 CI 中验证
+
+- org.crazycake:shiro-redis-spring-boot-starter (3.3.1)
+  - 建议：验证与 Spring Boot 2.3.x 的兼容性；如果将来升级 Spring Boot，应寻找与 Spring Boot 3 兼容的替代方案或新版
+
+- com.qcloud:cos_api (5.6.68)
+  - 建议：升级到最新 SDK 版本并验证兼容性
+
+低风险（可计划性升级，优先级低）
+- net.coobird:thumbnailator (0.4.8)
+  - 建议：保持为最新小版本
+
+- com.squareup.okhttp3 / net.coobird 等已列出的小库
+  - 建议：定期小版本升级，并在 CI 中回归测试
+
+备注 / 特别说明
+- Lombok 已升级到 1.18.30（此操作已完成，解决了 JDK21 下的 NoSuchFieldError）。
+- 项目中 Spring Boot 父版本非常关键：升级 Spring Boot 到 3.x 是一项较大工程（需要更改包名 javax.* -> jakarta.*、替换不兼容库如 springfox 等），建议把它作为后续的单独迁移项目并逐步执行（先把所有依赖列清单并在隔离分支中逐个升级验证）。
+- 建议先运行一次依赖漏洞扫描（OWASP Dependency-Check 或使用 Snyk/OSS Index）来补充 CVE 情报，并把 CVE 严重度作为额外的风险分组依据。
+
+下一步可选动作（我可以为你做）
+1) 运行一次自动依赖漏洞扫描并把 CVE 报告保存为文件（推荐）。
+2) 为高风险依赖生成具体升级步骤与代码更改建议（例如：如何把 springfox 替换为 springdoc-openapi、如何迁移到 Spring Boot 3）。
+3) 根据优先级生成一个分阶段升级计划（短期补丁、中期替换、长期框架升级）。
+
+如果你确认，我现在可以：
+- 立即运行依赖漏洞扫描并生成报告（选项 1），或
+- 把此 `dependency-upgrade-plan.txt` 提交到当前分支并创建 PR（需你授权推送/PR）。
+
+—— End of plan
